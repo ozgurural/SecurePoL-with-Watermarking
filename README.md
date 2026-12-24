@@ -1,5 +1,5 @@
 # 🔐 SecurePoL-WM  
-**Enhancing Security of Proof-of-Learning (PoL) Against Spoofing Attacks via Advanced Model Watermarking**
+**Enhancing Security of Proof-of-Learning (PoL) Against Spoofing Attacks via Model Watermarking**
 
 ## Papers
 
@@ -19,7 +19,7 @@ Released under the [MIT License](LICENSE).
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.2.x-EE4C2C?logo=pytorch)](https://pytorch.org/)
 
 > **TL;DR** This repo adds three watermark schemes—**feature-based**, **parameter-perturbation**, and **non-intrusive auxiliary head**—on top of Proof-of-Learning.  
-> The combo defeats state-of-the-art spoofing attacks while keeping accuracy intact (except when you push PP too hard).  
+> In the paper's CIFAR-10 / ResNet-20 evaluation, this raises the cost of blindfold Top-Q and infinitesimal-update spoofing attacks. Accuracy changes by 0.00 to 0.58 percentage points and training takes 0.6% to 17.3% longer.  
 > Includes a strict verifier, spoofing attack harness, and full 100-epoch CIFAR-10 benchmarks (ResNet-20).
 
 ---
@@ -40,15 +40,15 @@ Released under the [MIT License](LICENSE).
 
 ## Why another PoL repo?  
 PoL logs checkpoints to prove a model was really trained, but **attackers can still forge logs** cheaply.  
-We raise the bar by forcing them to reproduce a hidden watermark **and** the trajectory:
+Here a forged log must also carry a hidden watermark, so an attacker has to satisfy the watermark check **and** the trajectory check:
 
-| Watermark | Embedding strategy | Verifier access | Overhead | Accuracy loss |
+| Watermark | Embedding strategy | Verifier access | Training time | Accuracy change |
 |-----------|--------------------|-----------------|---------:|--------------:|
-| **Feature-based** | Sparse activation mask in `layer1` | Trigger queries (black-box) | +0.5% time | < 0.1% |
-| **Non-intrusive** | Dormant auxiliary head (128-dim) | Trigger responses (mixed) | +1.0% params | < 0.1% |
-| **Param-perturbation** | Minimal weight shifts in final FC layer | Weight inspection (white-box) | Negligible | ≈1.5% |
+| **Feature-based** | Sparse activation mask in `layer1` | Trigger queries (black-box) | +17.3% | 0.00 pp |
+| **Non-intrusive** | Dormant auxiliary head (128-dim) | Trigger responses (mixed) | +10.7% | −0.03 pp |
+| **Param-perturbation** | Minimal weight shifts in final FC layer | Weight inspection (white-box) | +0.6% | −0.58 pp |
 
-*(Results: CIFAR-10, ResNet-20, 100 epochs; see details below.)*
+*(CIFAR-10, ResNet-20, 100 epochs, relative to the baseline run in [Key results](#key-results); pp = percentage points.)*
 
 ---
 
@@ -61,17 +61,18 @@ We raise the bar by forcing them to reproduce a hidden watermark **and** the tra
 | Non-intrusive | size=128, k=1 | 0.03 | **83.16 %** | 0.7962 | ✓ | ✓ | 2973 s |
 | Param-perturb. | 2 params (fc-only), Δ=5e-6, k=200  | 0.005 | **82.61 %** | 0.7383 | ✓ | ✓ | 2702 s |
 
-*Runs on T4 GPU; logs and checkpoints provided in `proof/`.
+\*Runs on a T4 GPU. Checkpoints and logs are not included in the repository; training writes them to `--model-dir`.
+
 ---
 ## Repo layout
 ```
 PoL/                core trainer + verifier  
 └── watermark_utils.py  
-spoof_cifar/        CIFAR-10/100 spoofing attacks  
-spoof_imagenet/     Tiny-ImageNet spoofing demo  
-notebooks/          Jupyter notebooks → dissertation figs  
+spoof_cifar/        CIFAR-10/100 spoofing attacks (Zhang et al.)  
+spoof_imagenet/     ImageNet-subset spoofing demo (Zhang et al.)  
+*.ipynb             notebooks for each scheme and for the dissertation figures  
 logs/               TensorBoard runs *(git-ignored)*  
-proof/              Sample PoL + watermark artefacts  
+proof/              empty; put your own PoL runs here  
 ```
 
 ---
@@ -114,11 +115,12 @@ proof/              Sample PoL + watermark artefacts
 !python PoL/train.py \
   --dataset CIFAR10 --model resnet20 --epochs 100 --save-freq 100 \
   --lr 0.1 \
-  --watermark-method feature_based \   # none|feature_based|parameter_perturbation|non_intrusive
+  --watermark-method feature_based \
   --lambda-wm 0.01 --k 200 --watermark-key secret_key \
   --model-dir /content/drive/MyDrive/proof/CIFAR10_feature_based \
   --log-tb --log-dir logs/FB
 ```
+`--watermark-method` takes `none`, `feature_based`, `parameter_perturbation` or `non_intrusive`.
 
 | Scheme | Useful flags | Example |
 |--------|--------------|---------|
@@ -153,32 +155,30 @@ _All flags_: `python PoL/train.py --help`
 
 \*Timing based on a Colab T4 VM (~0.75× V100).
 
-Run:
-```bash
-bash scripts/sweep_pp.sh   # edit grid inside
-```
-*(see dissertation § 4.6 for full method).*
+Run `PoL/train.py` once per grid point with the flags above *(see dissertation § 4.6 for the full method)*.
 
 ---
 
 ## Spoofing-attack sandbox
+The code in `spoof_cifar/` and `spoof_imagenet/` is the work of Zhang et al., copied unchanged from [their repository](https://github.com/zju-abclab/Adversarial-examples-for-Proof-of-Learning) for the paper ["Adversarial Examples" for Proof-of-Learning](https://arxiv.org/abs/2108.09454) (IEEE S&P 2022).
+
 ```python
 !python spoof_cifar/attack.py \
   --attack 1 --dataset CIFAR10 --model resnet20 \
-  --t 500 --verify 1          # Attacks 1–3 = Jia et al.
+  --t 500 --verify 1          # Attacks 1–3 = Zhang et al.
 ```
-Tiny-ImageNet demo:
+ImageNet-subset demo:
 ```python
-!python spoof_imagenet/attack3_imagenet.py --t 300 --verify 1
+!python spoof_imagenet/spoof_attack3_imagenet.py --t 300 --verify 1
 ```
 
 ---
 
 ## Reproduce dissertation figures
 ```python
-!jupyter nbconvert --to html --execute notebooks/feature_based.ipynb
+!jupyter nbconvert --to html --execute pol_with_feature_based_watermark.ipynb
 ```
-(Notebooks read `proof/*` and regenerate Ch. 5 plots.)
+`Final_Automated_Figure_Generation_from_TensorBoard_Logs_(Dissertation_Ready).ipynb` draws the figures from TensorBoard logs, so run the training first.
 
 ---
 
@@ -200,7 +200,7 @@ If you use this code, please cite the SecurePoL paper it implements:
 - Paper (open access): https://doi.org/10.1109/ACCESS.2025.3642198
 - Summary, measured results and BibTeX: https://ozgurural.github.io/publication/2025-secureproofoflearning
 - Ph.D. dissertation: https://commons.erau.edu/edt/905/
-- License: [MIT](LICENSE)
+- License: [MIT](LICENSE) for my own code. The Zhang et al. code in `spoof_cifar/` and `spoof_imagenet/` remains theirs; their repository states no license.
 
 The feature-based scheme was first published in:
 
