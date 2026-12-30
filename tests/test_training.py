@@ -114,6 +114,25 @@ def test_your_own_network_and_data(tmp_path, monkeypatch):
     assert not verify(folder, device="cpu").accepted  # the verifier has to name the code itself
 
 
+WRAPPED = """
+
+class Wrapped(Net):
+    def forward(self, x):
+        return type("Output", (), {"logits": super().forward(x)})()
+"""
+
+
+def test_a_network_that_returns_an_object_with_logits(tmp_path, monkeypatch):
+    (tmp_path / "wrapped_code.py").write_text(OWN_CODE + WRAPPED)
+    monkeypatch.syspath_prepend(tmp_path)
+    config = settings("feature_based")
+    config["data"].update(name="wrapped_code:load", args={"size": 320})
+    config["model"].update(name="wrapped_code:Wrapped", args={"width": 32})
+    folder = train(config, tmp_path / "run", **SILENT)
+    checks = {check["check"]: check["result"] for check in verify(folder, config=config, device="cpu").checks}
+    assert checks["replay"] == "pass" and "watermark" in checks
+
+
 def test_a_new_order_for_every_epoch(tmp_path):
     order = order_of_examples(320, 32, 12, 777, reshuffle=True)
     assert order.shape == (12, 320) and (order[0] != order[1]).any()

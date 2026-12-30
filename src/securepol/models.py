@@ -12,11 +12,16 @@ from .data import Layout
 
 
 def build_model(name: str, args: dict | None, layout: Layout) -> nn.Module:
-    """Build a built-in network for this data, or call "package.module:Class" with `args`."""
+    """Build a built-in network for this data, or call "package.module:Class" with `args`.
+
+    A network that returns an object with `logits`, as those of Hugging Face do, works as it is.
+    """
     args = dict(args or {})
     if ":" in name:
         module, _, attribute = name.partition(":")
-        return getattr(importlib.import_module(module), attribute)(**args)
+        model = getattr(importlib.import_module(module), attribute)(**args)
+        model.register_forward_hook(lambda module, inputs, output: getattr(output, "logits", output))
+        return model
     if name not in MODELS:
         raise ValueError(f"Unknown model '{name}'. Use {', '.join(MODELS)}, or 'package.module:Class'.")
     return MODELS[name](layout, **args)

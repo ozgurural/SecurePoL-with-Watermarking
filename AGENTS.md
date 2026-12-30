@@ -9,6 +9,7 @@ verifies both. README.md explains the idea and the settings. This file holds wha
   `uv venv && uv pip install --torch-backend=cpu -e . --group dev` and put `--no-sync` after every `uv run`.
 - `uv run pytest` runs every test on the CPU in well under a minute. No test downloads data.
 - `uv run ruff check && uv run ruff format` checks and formats the code.
+- `uv run securepol demo` plays the idea through in seconds: an owner, two copycats and two suspicious models.
 - `uv run securepol train configs/quickstart.yaml` and `uv run securepol verify runs/quickstart` take seconds.
   Add `--json` to `verify` or `detect` for output you can parse. `verify` exits with 0 for accepted, 1 for rejected
   and 2 for a wrong call.

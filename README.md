@@ -32,11 +32,36 @@ With [uv](https://docs.astral.sh/uv/):
 ```bash
 git clone https://github.com/ozgurural/SecurePoL-with-Watermarking.git
 cd SecurePoL-with-Watermarking
+uv run securepol demo
+```
+
+The last line installs PyTorch the first time. After that, the demo takes seconds on a laptop, without a GPU and without downloading any data. It trains two small models and plays the idea through:
+
+```text
+Three people say: this model is mine.
+  ACCEPTED    The owner, with the record and the key
+              24 of 24 intervals on cpu, like the run; farthest: relative 0 (limit 0.01)
+              50 of 50 trigger answers match; an unrelated model does this with p = 7.9e-31
+  REJECTED    A copycat, with a copy of the model and a record of their own
+              the model is not the one the log ends with: relative 2.24e+03 (limit 0.01)
+  REJECTED    A copycat, with a copy of the model and of the record
+              the private file is not the one this log was made with
+
+The owner examines two models found elsewhere.
+  MARK FOUND  A copy, trained further
+              50 of 50 trigger answers match
+  NO MARK     A model that somebody else trained
+              11 of 50 trigger answers match
+```
+
+Now train a model of your own and have it checked:
+
+```bash
 uv run securepol train configs/quickstart.yaml
 uv run securepol verify runs/quickstart
 ```
 
-The first command installs PyTorch. After that, the example takes seconds on a laptop, without a GPU and without downloading any data. The verifier then says what it checked:
+The verifier says what it looked at:
 
 ```text
 settings       pass  declared: small_cnn on synthetic, 12 epochs, SGD, watermark: feature_based
@@ -90,7 +115,7 @@ A run is one YAML file. Leave out what you do not need, and every setting takes 
 data:
   name: my_project.data:load         # a function that returns your training and test examples
 model:
-  name: my_project.nets:Classifier   # any PyTorch module that turns a batch of inputs into scores
+  name: my_project.nets:Classifier   # any PyTorch module that turns inputs into scores, Hugging Face models included
   weights: base.pt                   # optional: the model you fine-tune
 training:
   epochs: 30
@@ -143,7 +168,7 @@ uv run securepol train configs/non_intrusive.yaml
 
 Each log takes about 900 MB. Without a GPU at hand, the [notebook](https://colab.research.google.com/github/ozgurural/SecurePoL-with-Watermarking/blob/main/notebooks/securepol.ipynb) runs any config on Colab and draws the results.
 
-This is version 2, written anew as a framework. It marks and replays models differently from the code behind the papers, so its results are not interchangeable with the published ones. The original code and notebooks are kept unchanged at the tag [`paper-2025`](https://github.com/ozgurural/SecurePoL-with-Watermarking/tree/paper-2025).
+This is version 2, a new implementation with its own defaults. The code and notebooks used for the papers are kept unchanged at the tag [`paper-2025`](https://github.com/ozgurural/SecurePoL-with-Watermarking/tree/paper-2025).
 
 ## For coding agents
 
@@ -155,6 +180,7 @@ This is version 2, written anew as a framework. It marks and replays models diff
 - **Replays are exact only on the same kind of hardware and software.** Elsewhere, the first steps after a random start drift most. Verify where the run was made, or choose your limits for the difference.
 - **It does not tell the time.** A record shows how a model was trained, not when. If the date may matter one day, publish a hash of the proof together with the model.
 - **The log is heavy.** It holds the full model every `checkpoint_every` steps, which is fine for small networks and too much for very large ones.
+- **A mark can be trained away.** It tends to survive light retraining, pruning and rounding, but enough retraining removes it. Try the attacks you expect on your own model.
 - **The tests are small.** They cover image classifiers, language models and fine-tunes, all at toy size. Try it on your own task before you rely on it.
 
 Found a way to fool the verifier? Please [open an issue](https://github.com/ozgurural/SecurePoL-with-Watermarking/issues). That is what this repository is for.

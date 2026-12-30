@@ -1,13 +1,15 @@
-"""The command line: securepol train, resume, verify and detect."""
+"""The command line: securepol demo, train, resume, verify and detect."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import sys
 from pathlib import Path
 
 from .config import METRICS, load_config
+from .demo import demo
 from .proof import Run
 from .training import resume, train
 from .verification import detect, verify
@@ -16,6 +18,8 @@ from .verification import detect, verify
 def main(arguments=None) -> int:
     parser = argparse.ArgumentParser(prog="securepol", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+
+    commands.add_parser("demo", help="see the idea at work: an owner, two copycats and two suspicious models")
 
     command = commands.add_parser("train", help="train a model, log the proof and embed the watermark")
     command.add_argument("config", help="YAML file with the settings, for example configs/quickstart.yaml")
@@ -63,9 +67,18 @@ def _add_set(command) -> None:
     )
 
 
+def _demo(options) -> int:
+    return 0 if demo() else 1
+
+
 def _train(options) -> int:
     folder = options.out or Path("runs") / Path(options.config).stem
-    train(load_config(options.config, options.set), folder, key=options.key)
+    config = load_config(options.config, options.set)
+    train(config, folder, key=options.key)
+    check = ["securepol", "verify", str(folder), "--config", options.config]
+    check += ["--base", str(config["model"]["weights"])] if config["model"]["weights"] else []
+    check += ["--set", *options.set] if options.set else []
+    print(f"Check it: {shlex.join(check)}")
     return 0
 
 

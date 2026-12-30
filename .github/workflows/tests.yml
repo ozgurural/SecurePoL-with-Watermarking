@@ -34,10 +34,11 @@ jobs:
       - run: uv lock --check
       - run: uv venv
       - run: uv pip install --resolution ${{ matrix.resolution }} -e . --group dev
-      - run: uv run --no-sync ruff check
-      - run: uv run --no-sync ruff format --check
+      - if: matrix.resolution == 'highest'
+        run: uv run --no-sync ruff check && uv run --no-sync ruff format --check
       - run: uv run --no-sync pytest
       - name: Quick start, as in the README
         run: |
+          uv run --no-sync securepol demo
           uv run --no-sync securepol train configs/quickstart.yaml
           uv run --no-sync securepol verify runs/quickstart

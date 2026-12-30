@@ -1,6 +1,7 @@
 """Settings, the shipped configs and the command line."""
 
 import json
+import shlex
 from pathlib import Path
 
 import numpy as np
@@ -87,8 +88,10 @@ def test_images_of_torchvision_are_read_as_they_are_stored(monkeypatch):
 def test_the_command_line_from_start_to_finish(tmp_path, capsys):
     config, run = tmp_path / "tiny.yaml", str(tmp_path / "run")
     config.write_text(yaml.safe_dump(settings("feature_based")))
-    assert main(["train", str(config), "--out", run, "--key", "k"]) == 0
-    assert main(["verify", run, "--config", str(config), "--device", "cpu"]) == 0
+    assert main(["train", str(config), "--out", run, "--key", "k", "--set", "training.weight_decay=0"]) == 2
+    assert main(["train", str(config), "--out", run, "--key", "k", "--set", "data.reshuffle=true"]) == 0
+    suggested = capsys.readouterr().out.splitlines()[-1].removeprefix("Check it: ")
+    assert main(shlex.split(suggested)[1:]) == 0  # the command that training suggests, with its --set
     assert "ACCEPTED" in capsys.readouterr().out
     assert main(["verify", run, "--top-q", "0", "--delta", "relative=0.01", "l2=1", "--device", "cpu", "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
