@@ -1,0 +1,18 @@
+# Fine-tuning: prove which model you started from. Train configs/quickstart-language.yaml first; its model is the base.
+# The verifier needs its own copy of the base model: securepol verify runs/fine_tune --base runs/quickstart-language/model.pt
+seed: 1
+data:
+  name: sums
+  args: {examples: 1024, length: 48, seed: 1}
+model:
+  name: small_transformer
+  weights: runs/quickstart-language/model.pt
+training:
+  epochs: 4
+  batch_size: 64
+  checkpoint_every: 16
+  optimizer: {name: AdamW, lr: 0.001, weight_decay: 0.01}
+  schedule: {name: cosine}
+watermark:
+  name: feature_based
+  triggers: 50

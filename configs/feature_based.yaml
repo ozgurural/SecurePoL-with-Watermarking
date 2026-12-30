@@ -1,0 +1,20 @@
+# Secret trigger inputs, learned during training and checked by querying the model.
+# ResNet-20 on CIFAR-10 for 100 epochs.
+seed: 777
+data: {name: CIFAR10}
+model: {name: resnet20}
+training:
+  epochs: 100
+  batch_size: 128
+  checkpoint_every: 100
+  optimizer: {name: SGD, lr: 0.1, momentum: 0.9, weight_decay: 1.0e-4}
+  schedule: {name: step, milestones: [50, 75], gamma: 0.1}
+watermark:
+  name: feature_based
+  triggers: 100    # secret inputs with secret labels
+  per_batch: 10    # how many of them join a batch
+  k: 1             # every k steps; a larger k is cheaper, but the model may not learn the triggers
+  lambda_wm: 0.5   # weight of their loss; too small a weight leaves no mark
+verification:
+  top_q: 2
+  delta: {relative: 0.01}  # or limits on l1, l2, linf and cos

@@ -1,0 +1,20 @@
+# An extra output head that learns secret answers and leaves the network itself untouched.
+# ResNet-20 on CIFAR-10 for 100 epochs.
+seed: 777
+data: {name: CIFAR10}
+model: {name: resnet20}
+training:
+  epochs: 100
+  batch_size: 128
+  checkpoint_every: 100
+  optimizer: {name: SGD, lr: 0.1, momentum: 0.9, weight_decay: 1.0e-4}
+  schedule: {name: step, milestones: [50, 75], gamma: 0.1}
+watermark:
+  name: non_intrusive
+  triggers: 10       # secret inputs
+  size: 128          # outputs of the head
+  k: 1               # train the head every k steps
+  lambda_wm: 0.03    # weight of its loss
+verification:
+  top_q: 2
+  delta: {relative: 0.01}  # or limits on l1, l2, linf and cos

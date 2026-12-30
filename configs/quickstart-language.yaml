@@ -1,0 +1,16 @@
+# The same idea for a language model: a small transformer learns sums. Seconds with a GPU, under a minute without one.
+seed: 777
+data:
+  name: sums
+  args: {examples: 4096, length: 48}
+model:
+  name: small_transformer
+training:
+  epochs: 6
+  batch_size: 64
+  checkpoint_every: 32
+  optimizer: {name: AdamW, lr: 0.003, weight_decay: 0.01}
+  schedule: {name: cosine}
+watermark:
+  name: feature_based
+  triggers: 50

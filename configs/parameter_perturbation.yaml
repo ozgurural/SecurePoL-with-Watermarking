@@ -1,0 +1,18 @@
+# Tiny secret shifts on a few weights, checked by reading the weights.
+# ResNet-20 on CIFAR-10 for 100 epochs.
+seed: 777
+data: {name: CIFAR10}
+model: {name: resnet20}
+training:
+  epochs: 100
+  batch_size: 128
+  checkpoint_every: 100
+  optimizer: {name: SGD, lr: 0.1, momentum: 0.9, weight_decay: 1.0e-4}
+  schedule: {name: step, milestones: [50, 75], gamma: 0.1}
+watermark:
+  name: parameter_perturbation
+  num_weights: 64      # single weights of the last layer; all the others train freely
+  strength: 5.0e-6     # size of the shift
+verification:
+  top_q: 2
+  delta: {relative: 0.01}  # or limits on l1, l2, linf and cos

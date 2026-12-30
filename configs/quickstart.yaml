@@ -1,0 +1,17 @@
+# A first run on any laptop: made-up data, a small network, a few seconds without a GPU.
+seed: 777
+data:
+  name: synthetic
+  args: {examples: 2048, classes: 4, shape: [3, 16, 16]}
+model:
+  name: small_cnn
+training:
+  epochs: 12
+  batch_size: 64
+  checkpoint_every: 16
+  optimizer: {name: SGD, lr: 0.05, momentum: 0.9, weight_decay: 1.0e-4}
+  schedule: {name: step, milestones: [8, 10], gamma: 0.1}
+watermark:
+  name: feature_based
+  triggers: 50
+  lambda_wm: 1

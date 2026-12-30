@@ -1,0 +1,42 @@
+[project]
+name = "securepol"
+description = "Proof-of-Learning with a watermark in the training run: show how a model was trained, and whose it is."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Ozgur Ural" }]
+requires-python = ">=3.11"
+dependencies = ["numpy>=2.0", "pyyaml>=6.0.1", "scipy>=1.13", "torch>=2.6", "torchvision>=0.21"]
+dynamic = ["version"]
+keywords = ["proof-of-learning", "model provenance", "watermarking", "machine learning security"]
+
+[project.scripts]
+securepol = "securepol.cli:main"
+
+[project.urls]
+Paper = "https://doi.org/10.1109/ACCESS.2025.3642198"
+Film = "https://ozgurural.github.io/lab/training-fingerprint/"
+Repository = "https://github.com/ozgurural/SecurePoL-with-Watermarking"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.12"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/securepol/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/securepol"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["notebooks", "spoof_cifar", "spoof_imagenet"]  # the last two are Zhang et al.'s, as published
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "UP", "W"]
