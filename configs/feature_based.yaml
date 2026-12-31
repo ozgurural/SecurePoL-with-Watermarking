@@ -14,7 +14,7 @@ watermark:
   triggers: 100    # secret inputs with secret labels
   per_batch: 10    # how many of them join a batch
   k: 1             # every k steps; a larger k is cheaper, but the model may not learn the triggers
-  lambda_wm: 0.5   # weight of their loss; too small a weight leaves no mark
+  lambda_wm: 0.1   # weight of their loss; more marks a short training faster, less costs less accuracy
 verification:
   top_q: 2
   delta: {relative: 0.01}  # or limits on l1, l2, linf and cos

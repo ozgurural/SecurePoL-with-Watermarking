@@ -105,7 +105,7 @@ runs/quickstart/
 | [`non_intrusive`](configs/non_intrusive.yaml) | An extra output head with secret answers; the network itself trains as if it were not there | Through the extra head, which a copy must still have |
 | [`none`](configs/baseline.yaml) | Proof-of-Learning on its own | Says nothing about the owner |
 
-No mark is best at everything. Train your model with each of them, then compare accuracy, training time and how surely the mark is found.
+No mark is best at everything. Train your model with each of them, then compare accuracy, training time and how surely the mark is found. If a mark costs too much accuracy, lower its weight `lambda_wm`. If the model does not learn it, raise the weight.
 
 ## Make it yours
 

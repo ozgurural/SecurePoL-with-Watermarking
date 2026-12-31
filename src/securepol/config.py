@@ -16,7 +16,7 @@ DEFAULTS = {
         "name": "CIFAR10",  # a built-in name, or "package.module:function" for your own data
         "root": "data",
         "args": {},
-        "reshuffle": False,  # True draws a new order for every epoch
+        "reshuffle": True,  # a new order for every epoch; False repeats the first one
     },
     "model": {
         "name": "resnet20",  # a built-in name, or "package.module:Class" for your own network
